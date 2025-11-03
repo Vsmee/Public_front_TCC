@@ -43,7 +43,6 @@ const atualizarUsuario = async () => {
       payload.senha = senha.value
     }
 
-    console.log('Payload enviado:', payload)
 
     await axios.put(`http://localhost:3000/api/usuarios/${props.usuario?.id}`, payload, {
       headers: {
@@ -55,7 +54,6 @@ const atualizarUsuario = async () => {
     props.onClose()
 
   } catch (e: any) {
-    console.error('Erro ao atualizar usuário:', e)
     erro.value = 'Erro ao atualizar usuário.'
   } finally {
     carregando.value = false

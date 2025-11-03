@@ -62,7 +62,6 @@ export function useLayoutManagement(
       alert('Importação confirmada com sucesso!')
 
     } catch (err) {
-      console.error('Erro ao confirmar importação:', err)
       alert('Erro ao confirmar importação. Verifique o console.')
     }
   }

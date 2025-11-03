@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import axios from 'axios'
 
 // Props
@@ -15,9 +15,34 @@ const nome = ref('')
 const codigo = ref('')
 const andar_id = ref<number | null>(null)
 
+// Lista para dropdown
+const andares = ref<{id: number, numero: string, nome_predio: string}[]>([])
+
 // Controle
 const carregando = ref(false)
+const carregandoAndares = ref(false)
 const erro = ref('')
+
+// Função para buscar andares
+const buscarAndares = async () => {
+  carregandoAndares.value = true
+  try {
+    const response = await axios.get('http://localhost:3000/api/andares', {
+      headers: {
+        Authorization: `Bearer ${JSON.parse(localStorage.getItem('user') || '{}').token}`
+      }
+    })
+    andares.value = response.data
+  } catch (e: any) {
+  } finally {
+    carregandoAndares.value = false
+  }
+}
+
+// Carrega andares quando o componente é montado
+onMounted(() => {
+  buscarAndares()
+})
 
 // Preencher os campos quando o apartamento for passado
 watch(() => props.apartamento, (novoApartamento) => {
@@ -50,7 +75,6 @@ const atualizarApartamento = async () => {
     props.onClose()
 
   } catch (e: any) {
-    console.error('Erro ao atualizar apartamento:', e)
     erro.value = 'Erro ao atualizar apartamento.'
   } finally {
     carregando.value = false
@@ -72,7 +96,17 @@ const atualizarApartamento = async () => {
 
         <v-text-field label="Nome" v-model="nome" required />
         <v-text-field label="Código" v-model="codigo" required />
-        <v-text-field label="ID do Andar" v-model="andar_id" type="number" required />
+        <v-select
+          label="Andar"
+          v-model="andar_id"
+          :items="andares"
+          :item-title="(item) => `Andar ${item.numero} - ${item.nome_predio}`"
+          item-value="id"
+          :loading="carregandoAndares"
+          required
+          hint="Selecione o andar onde o apartamento está localizado"
+          persistent-hint
+        />
       </v-card-text>
 
       <v-card-actions>

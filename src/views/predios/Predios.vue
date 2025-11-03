@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 import DialogCriarPredio from './components/DialogCriarPredio.vue'
 import DialogEditarPredio from './components/DialogEditarPredio.vue'
 import DialogExcluirPredio from './components/DialogExcluirPredio.vue'
 import BaseToast from '@/components/BaseToast.vue'
 import { formatarData } from '@/utils/formatters'
+
+// Router
+const router = useRouter()
 
 // Estados principais
 const predios = ref([])
@@ -40,7 +44,7 @@ const headers = [
   { title: 'Código', value: 'codigo', sortable: true },
   { title: 'Nome', value: 'nome', sortable: true },
   { title: 'Criado em', value: 'criado_em', sortable: true },
-  { title: 'Ações', value: 'acoes', sortable: false }
+  { title: 'Ações', value: 'acoes', sortable: false, align: 'middle', width: '300px' }
 ]
 
 // Criar
@@ -55,8 +59,25 @@ const predioCriado = async () => {
 // Editar
 const dialogEditar = ref(false)
 const predioSelecionado = ref<any>(null)
-const abrirDialogEditar = (item: any) => {
-  predioSelecionado.value = item
+const abrirDialogEditar = async (item: any) => {
+  try {
+    // Busca detalhes completos do prédio para incluir rua_id
+    const response = await axios.get(`http://localhost:3000/api/predios/${item.id}`, {
+      headers: {
+        Authorization: `Bearer ${JSON.parse(localStorage.getItem('user') || '{}').token}`
+      }
+    })
+
+    // Usa os dados completos da API ou os dados básicos como fallback
+    predioSelecionado.value = {
+      ...item,
+      ...response.data
+    }
+  } catch (e) {
+    // Em caso de erro, usa os dados básicos
+    predioSelecionado.value = item
+  }
+
   dialogEditar.value = true
 }
 const fecharDialogEditar = () => {
@@ -81,6 +102,53 @@ const fecharDialogExcluir = () => {
 const predioExcluido = async () => {
   await buscarPredios()
   mensagemToast.value = 'Prédio excluído com sucesso!'
+}
+
+// Visualizar
+const visualizarPredio = async (predio: any) => {
+  try {
+    const token = JSON.parse(localStorage.getItem('user') || '{}').token
+
+    // Buscar dados completos do prédio para obter deposito_id
+    const responsePredio = await axios.get(`http://localhost:3000/api/predios/${predio.id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const predioCompleto = responsePredio.data
+    let depositoId = null
+
+    // Se o prédio tem rua vinculada, buscar deposito_id da rua
+    if (predioCompleto.rua_id) {
+      try {
+        const responseRua = await axios.get(`http://localhost:3000/api/ruas/${predioCompleto.rua_id}`, {
+          headers: { Authorization: `Bearer ${token}` }
+        })
+        depositoId = responseRua.data.deposito_id
+      } catch (e) {
+        // Se falhar ao buscar rua, tentar usar deposito_id direto do prédio
+        depositoId = predioCompleto.deposito_id
+      }
+    } else {
+      // Prédio sem rua vinculada, usar deposito_id direto do prédio
+      depositoId = predioCompleto.deposito_id
+    }
+
+    if (!depositoId) {
+      mensagemToast.value = 'Erro: Depósito não encontrado para este prédio'
+      return
+    }
+
+    // Navegar para visualização do prédio
+    router.push({
+      name: 'VisualizacaoPredio',
+      params: {
+        depositoId: depositoId.toString(),
+        predioId: predio.id.toString()
+      }
+    })
+  } catch (e) {
+    mensagemToast.value = 'Erro ao buscar detalhes do prédio'
+  }
 }
 </script>
 
@@ -130,6 +198,9 @@ const predioExcluido = async () => {
 
       <!-- Ações -->
       <template #item.acoes="{ item }">
+        <v-btn variant="text" size="small" color="info" @click="visualizarPredio(item)" title="Visualizar Prédio">
+          <EyeIcon size="20" />
+        </v-btn>
         <v-btn variant="text" size="small" color="warning" @click="abrirDialogEditar(item)">
           <PencilIcon size="20" />
         </v-btn>

@@ -29,7 +29,6 @@ const excluirPredio = async () => {
     props.onClose()
 
   } catch (e: any) {
-    console.error('Erro ao excluir prédio:', e)
     erro.value = 'Erro ao excluir prédio.'
   } finally {
     carregando.value = false

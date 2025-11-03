@@ -29,7 +29,6 @@ const excluirRua = async () => {
     props.onClose()
 
   } catch (e: any) {
-    console.error('Erro ao excluir rua:', e)
     erro.value = 'Erro ao excluir rua.'
   } finally {
     carregando.value = false

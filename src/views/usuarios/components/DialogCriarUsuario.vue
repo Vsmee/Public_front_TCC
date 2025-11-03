@@ -43,7 +43,6 @@ const criarUsuario = async () => {
     }
 
   } catch (e: any) {
-    console.error('Erro ao criar usuário:', e)
     erro.value = 'Erro ao criar usuário.'
   } finally {
     carregando.value = false

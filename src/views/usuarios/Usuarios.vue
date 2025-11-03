@@ -80,7 +80,6 @@ const fecharDialogCriar = () => {
 }
 
 const usuarioCriado = async () => {
-  console.log('Usuário criado, atualizando lista...')
   await buscarUsuarios()
   mensagemToast.value = 'Usuário criado com sucesso!'
 }
@@ -102,7 +101,6 @@ const fecharDialogEditar = () => {
 }
 
 const usuarioAtualizado = async () => {
-  console.log('Usuário atualizado, recarregando lista...')
   await buscarUsuarios()
   mensagemToast.value = 'Usuário atualizado com sucesso!'
 }
@@ -123,7 +121,6 @@ const fecharDialogExcluir = () => {
 }
 
 const usuarioExcluido = async () => {
-  console.log('Usuário excluído, recarregando lista...')
   await buscarUsuarios()
   mensagemToast.value = 'Usuário excluído com sucesso!'
 }

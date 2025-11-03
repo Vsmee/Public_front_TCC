@@ -51,7 +51,6 @@ const lerArquivo = () => {
 
     try {
       const dados = JSON.parse(texto)
-      console.log('Conteúdo do JSON:', dados)
 
       // Aqui no futuro: processar dados como ruas, prédios etc.
 

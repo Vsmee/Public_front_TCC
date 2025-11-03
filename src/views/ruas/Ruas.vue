@@ -1,10 +1,14 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 import DialogCriarRua from './components/DialogCriarRua.vue'
 import DialogEditarRua from './components/DialogEditarRua.vue'
 import DialogExcluirRua from './components/DialogExcluirRua.vue'
 import BaseToast from '@/components/BaseToast.vue'
+
+// Router
+const router = useRouter()
 
 
 // Estados principais
@@ -20,7 +24,7 @@ const headers = [
   { title: 'Código', value: 'codigo', sortable: true },
   { title: 'Nome', value: 'nome', sortable: true },
   { title: 'Deposito', value: 'nome_deposito', sortable: true },
-  { title: 'Ações', value: 'acoes', sortable: false }
+  { title: 'Ações', value: 'acoes', sortable: false, align: 'middle', width: '300px' }
 ]
 
 // Buscar dados
@@ -82,6 +86,17 @@ const ruaExcluida = async () => {
   await buscarRuas()
   mensagemToast.value = 'Rua excluída com sucesso!'
 }
+
+// Visualizar
+const visualizarRua = (rua: any) => {
+  router.push({
+    name: 'VisualizacaoRua',
+    params: {
+      depositoId: rua.deposito_id,
+      ruaId: rua.id
+    }
+  })
+}
 </script>
 
 <template>
@@ -120,6 +135,9 @@ const ruaExcluida = async () => {
       </template>
 
       <template #item.acoes="{ item }">
+        <v-btn variant="text" size="small" color="info" @click="visualizarRua(item)" title="Visualizar Rua">
+          <EyeIcon size="20" />
+        </v-btn>
         <v-btn variant="text" size="small" color="warning" @click="abrirDialogEditar(item)">
           <PencilIcon size="20" />
         </v-btn>

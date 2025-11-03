@@ -12,8 +12,7 @@ const props = defineProps<{
 // Dados do novo produto
 const nome = ref('')
 const codigo = ref('')
-const quantidade = ref('')
-const apartamento_id = ref('')
+const valorUnitario = ref('')
 
 // Controle
 const carregando = ref(false)
@@ -25,12 +24,17 @@ const criarProduto = async () => {
   carregando.value = true
 
   try {
-    const response = await axios.post('http://localhost:3000/api/produtos', {
+    const payload: any = {
       nome: nome.value,
-      codigo: codigo.value,
-      quantidade: quantidade.value,
-      apartamento_id: parseInt(apartamento_id.value)
-    }, {
+      codigo: codigo.value
+    };
+
+    // Adicionar valor_unitario apenas se foi preenchido
+    if (valorUnitario.value) {
+      payload.valor_unitario = parseFloat(valorUnitario.value);
+    }
+
+    const response = await axios.post('http://localhost:3000/api/produtos', payload, {
       headers: {
         Authorization: `Bearer ${JSON.parse(localStorage.getItem('user') || '{}').token}`
       }
@@ -43,7 +47,6 @@ const criarProduto = async () => {
       erro.value = 'Erro ao criar produto.'
     }
   } catch (e: any) {
-    console.error('Erro ao criar produto:', e)
     erro.value = 'Erro ao criar produto.'
   } finally {
     carregando.value = false
@@ -58,10 +61,17 @@ const criarProduto = async () => {
       <v-card-text>
         <v-alert type="error" v-if="erro" class="mb-4">{{ erro }}</v-alert>
 
-        <v-text-field label="Nome" v-model="nome" required />
-        <v-text-field label="Código" v-model="codigo" required />
-        <v-text-field label="Quantidade" v-model="quantidade" required />
-        <v-text-field label="ID do Apartamento" v-model="apartamento_id" type="number" required />
+        <v-text-field label="Nome" v-model="nome" required class="mb-2" />
+        <v-text-field label="Código" v-model="codigo" required class="mb-2" />
+        <v-text-field
+          label="Valor Unitário (R$)"
+          v-model="valorUnitario"
+          type="number"
+          step="0.01"
+          min="0"
+          hint="Valor unitário do produto (opcional)"
+          persistent-hint
+        />
       </v-card-text>
 
       <v-card-actions>

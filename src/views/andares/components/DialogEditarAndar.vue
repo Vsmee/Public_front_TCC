@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref, watch } from 'vue'
+import { ref, watch, onMounted } from 'vue'
 import axios from 'axios'
 
 // Props
@@ -14,9 +14,34 @@ const props = defineProps<{
 const numero = ref('')
 const predio_id = ref<number | null>(null)
 
+// Lista para dropdown
+const predios = ref<{id: number, nome: string}[]>([])
+
 // Estados
 const carregando = ref(false)
+const carregandoPredios = ref(false)
 const erro = ref('')
+
+// Função para buscar prédios
+const buscarPredios = async () => {
+  carregandoPredios.value = true
+  try {
+    const response = await axios.get('http://localhost:3000/api/predios', {
+      headers: {
+        Authorization: `Bearer ${JSON.parse(localStorage.getItem('user') || '{}').token}`
+      }
+    })
+    predios.value = response.data
+  } catch (e: any) {
+  } finally {
+    carregandoPredios.value = false
+  }
+}
+
+// Carrega prédios quando o componente é montado
+onMounted(() => {
+  buscarPredios()
+})
 
 // Atualizar dados ao abrir
 watch(() => props.andar, (novo) => {
@@ -47,7 +72,6 @@ const atualizarAndar = async () => {
     props.onClose()
 
   } catch (e) {
-    console.error('Erro ao atualizar andar:', e)
     erro.value = 'Erro ao atualizar andar.'
   } finally {
     carregando.value = false
@@ -68,7 +92,17 @@ const atualizarAndar = async () => {
         <v-alert type="error" v-if="erro" class="mb-4">{{ erro }}</v-alert>
 
         <v-text-field label="Número do Andar" v-model="numero" required />
-        <v-text-field label="Prédio ID" v-model="predio_id" type="number" required />
+        <v-select
+          label="Prédio"
+          v-model="predio_id"
+          :items="predios"
+          item-title="nome"
+          item-value="id"
+          :loading="carregandoPredios"
+          required
+          hint="Selecione o prédio onde o andar está localizado"
+          persistent-hint
+        />
       </v-card-text>
 
       <v-card-actions>

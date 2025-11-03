@@ -29,7 +29,6 @@ const excluirUsuario = async () => {
     props.onClose()
 
   } catch (e: any) {
-    console.error('Erro ao excluir usuário:', e)
     erro.value = 'Erro ao excluir usuário.'
   } finally {
     carregando.value = false

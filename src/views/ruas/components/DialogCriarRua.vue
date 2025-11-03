@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import axios from 'axios'
 
 // Props
@@ -14,9 +14,29 @@ const nome = ref('')
 const codigo = ref('')
 const deposito_id = ref<number | null>(null)
 
+// Lista para dropdown
+const depositos = ref<{id: number, nome: string}[]>([])
+
 // Estado
 const carregando = ref(false)
+const carregandoDepositos = ref(false)
 const erro = ref('')
+
+// Função para buscar depósitos
+const buscarDepositos = async () => {
+  carregandoDepositos.value = true
+  try {
+    const response = await axios.get('http://localhost:3000/api/depositos', {
+      headers: {
+        Authorization: `Bearer ${JSON.parse(localStorage.getItem('user') || '{}').token}`
+      }
+    })
+    depositos.value = response.data
+  } catch (e: any) {
+  } finally {
+    carregandoDepositos.value = false
+  }
+}
 
 // Criar rua
 const criarRua = async () => {
@@ -42,12 +62,16 @@ const criarRua = async () => {
     }
 
   } catch (e: any) {
-    console.error('Erro ao criar rua:', e)
     erro.value = 'Erro ao criar rua.'
   } finally {
     carregando.value = false
   }
 }
+
+// Carrega depósitos quando o componente é montado
+onMounted(() => {
+  buscarDepositos()
+})
 </script>
 
 <template>
@@ -64,7 +88,17 @@ const criarRua = async () => {
 
         <v-text-field label="Nome" v-model="nome" required />
         <v-text-field label="Código" v-model="codigo" required />
-        <v-text-field label="ID do Depósito" v-model="deposito_id" type="number" required />
+        <v-select
+          label="Depósito"
+          v-model="deposito_id"
+          :items="depositos"
+          item-title="nome"
+          item-value="id"
+          :loading="carregandoDepositos"
+          required
+          hint="Selecione o depósito onde a rua será criada"
+          persistent-hint
+        />
       </v-card-text>
 
       <v-card-actions>

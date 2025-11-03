@@ -27,7 +27,6 @@ const excluirProduto = async () => {
     props.onDeleted()
     props.onClose()
   } catch (e: any) {
-    console.error('Erro ao excluir produto:', e)
     erro.value = 'Erro ao excluir produto.'
   } finally {
     carregando.value = false

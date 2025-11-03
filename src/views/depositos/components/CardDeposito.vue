@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import { formatarData } from '@/utils/formatters'
-import { PencilIcon, TrashIcon, UploadIcon } from 'vue-tabler-icons'
+import { PencilIcon, TrashIcon } from 'vue-tabler-icons'
 
 
 defineProps<{
@@ -12,7 +12,6 @@ defineProps<{
 defineEmits<{
   (e: 'editar', id: number): void
   (e: 'excluir', id: number): void
-  (e: 'importar', id: number): void
   (e: 'visualizar', id: number): void
 }>()
 </script>
@@ -40,9 +39,6 @@ defineEmits<{
       </v-btn>
       <v-btn icon variant="text" color="error" @click.stop="$emit('excluir', id)">
         <TrashIcon size="18" />
-      </v-btn>
-      <v-btn icon variant="text" color="primary" @click.stop="$emit('importar', id)">
-        <UploadIcon size="18" />
       </v-btn>
     </v-card-actions>
   </v-card>

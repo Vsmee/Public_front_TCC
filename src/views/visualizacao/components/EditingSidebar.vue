@@ -23,9 +23,14 @@ const localNome = ref('')
 const localCodigo = ref('')
 const localX = ref(0)
 const localY = ref(0)
+const localRuaId = ref<number | null>(null)
 const carregando = ref(false)
 const erro = ref('')
 const coordError = ref('')
+
+// Lista de ruas do depósito
+const ruas = ref<{id: number, nome: string}[]>([])
+const carregandoRuas = ref(false)
 
 // Computadas para facilitar acesso aos dados
 const selectedObject = computed(() => editorStore.selectedObject)
@@ -34,16 +39,72 @@ const isCreateMode = computed(() => editorStore.isCreateSidebarOpen)
 const createObjectType = computed(() => editorStore.createObjectType)
 const createObjectPositions = computed(() => editorStore.createObjectPositions)
 
+// Função para buscar ruas do depósito
+const buscarRuas = async () => {
+  const depositoId = route.params.id
+  if (!depositoId) {
+    ruas.value = []
+    return
+  }
+
+  carregandoRuas.value = true
+  try {
+    const token = JSON.parse(localStorage.getItem('user') || '{}').token
+    const response = await axios.get(`http://localhost:3000/api/ruas/por-deposito/${depositoId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+    ruas.value = response.data
+  } catch (e: any) {
+    ruas.value = []
+  } finally {
+    carregandoRuas.value = false
+  }
+}
+
+// Função para buscar dados completos do prédio (incluindo rua_id)
+const buscarDadosPredio = async () => {
+  if (!selectedObject.value || selectedObject.value.celula.tipo !== 'predio') {
+    localRuaId.value = null
+    return
+  }
+
+  try {
+    const token = JSON.parse(localStorage.getItem('user') || '{}').token
+    const depositoId = route.params.id
+
+    const prediosResponse = await axios.get(`http://localhost:3000/api/predios/por-deposito/${depositoId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const predio = prediosResponse.data.find((p: any) =>
+      (p.nome === selectedObject.value!.celula.nome) ||
+      (p.codigo === selectedObject.value!.celula.nome)
+    )
+
+    if (predio) {
+      localRuaId.value = predio.rua_id || null
+    }
+  } catch (e: any) {
+    localRuaId.value = null
+  }
+}
+
 // Função para sincronizar dados quando seleção muda
-const syncLocalData = () => {
+const syncLocalData = async () => {
   if (isCreateMode.value) {
     // Modo de criação - limpar campos
     localNome.value = ''
     localCodigo.value = ''
     localX.value = 0
     localY.value = 0
+    localRuaId.value = null
     erro.value = ''
     coordError.value = ''
+
+    // Buscar ruas se estiver criando um prédio
+    if (createObjectType.value === 'predio') {
+      await buscarRuas()
+    }
   } else if (selectedObject.value) {
     // Modo de edição - preencher com dados existentes
     localNome.value = selectedObject.value.celula.nome
@@ -52,12 +113,21 @@ const syncLocalData = () => {
     localY.value = selectedObject.value.celula.y
     erro.value = ''
     coordError.value = ''
+
+    // Buscar ruas e dados do prédio se for um prédio
+    if (selectedObject.value.celula.tipo === 'predio') {
+      await buscarRuas()
+      await buscarDadosPredio()
+    } else {
+      localRuaId.value = null
+    }
   } else {
     // Limpar tudo
     localNome.value = ''
     localCodigo.value = ''
     localX.value = 0
     localY.value = 0
+    localRuaId.value = null
     erro.value = ''
     coordError.value = ''
   }
@@ -122,13 +192,18 @@ const criarNovoObjeto = async () => {
     }
     
     // Preparar dados para criação
-    const createData = {
+    const createData: any = {
       nome: localNome.value.trim(),
       codigo: localCodigo.value.trim(),
       deposito_id: depositoId,
       posicoes: posicoes
     }
-    
+
+    // Se for prédio, incluir rua_id (pode ser null)
+    if (tipo === 'predio') {
+      createData.rua_id = localRuaId.value
+    }
+
     const endpoint = tipo === 'rua' ? 'ruas' : 'predios'
     
     // Fazer POST para criar no backend
@@ -152,8 +227,6 @@ const criarNovoObjeto = async () => {
     carregando.value = false
     const errorMsg = error?.response?.data?.message || error.message || 'Erro ao criar objeto'
     erro.value = errorMsg
-    console.error(`Erro ao criar ${createObjectType.value}:`, error)
-    console.error('Response data:', error?.response?.data)
   }
 }
 
@@ -174,58 +247,72 @@ const salvarAlteracoesExistente = async () => {
     const token = JSON.parse(localStorage.getItem('user') || '{}').token
     const tipo = selectedObject.value.celula.tipo
     const depositoId = route.params.id
-    
-    // Precisamos descobrir o ID da entidade para fazer o PUT
-    // Vamos primeiro buscar todas as entidades do tipo para encontrar por nome/código
+
+    // Precisamos descobrir o ID da entidade e buscar TODAS as posições existentes
     let entityId: number | null = null
-    
+    let posicoesExistentes: {x: number, y: number}[] = []
+
     if (tipo === 'rua') {
       const ruasResponse = await axios.get(`http://localhost:3000/api/ruas/por-deposito/${depositoId}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
-      
-      const rua = ruasResponse.data.find((r: any) => 
-        (r.nome === selectedObject.value!.celula.nome) || 
+
+      const rua = ruasResponse.data.find((r: any) =>
+        (r.nome === selectedObject.value!.celula.nome) ||
         (r.codigo === selectedObject.value!.celula.nome)
       )
-      
+
       if (rua) {
         entityId = rua.id
+        posicoesExistentes = rua.posicoes || []
       }
     } else if (tipo === 'predio') {
       const prediosResponse = await axios.get(`http://localhost:3000/api/predios/por-deposito/${depositoId}`, {
         headers: { Authorization: `Bearer ${token}` }
       })
-      
-      const predio = prediosResponse.data.find((p: any) => 
-        (p.nome === selectedObject.value!.celula.nome) || 
+
+      const predio = prediosResponse.data.find((p: any) =>
+        (p.nome === selectedObject.value!.celula.nome) ||
         (p.codigo === selectedObject.value!.celula.nome)
       )
-      
+
       if (predio) {
         entityId = predio.id
+        posicoesExistentes = predio.posicoes || []
       }
     }
-    
+
     if (!entityId) {
       throw new Error(`${tipo === 'rua' ? 'Rua' : 'Prédio'} não encontrado no banco de dados`)
     }
-    
+
+    // Pegar posição original do objeto selecionado
+    const originalX = selectedObject.value.originalPosition.x
+    const originalY = selectedObject.value.originalPosition.y
+
+    // Atualizar apenas a posição que foi editada, mantendo as outras
+    const novasPosicoes = posicoesExistentes.map((pos: {x: number, y: number}) => {
+      if (pos.x === originalX && pos.y === originalY) {
+        return { x: localX.value, y: localY.value }
+      }
+      return pos
+    })
+
     // Fazer o PUT para atualizar nome e coordenadas
-    const updateData = {
+    const updateData: any = {
       nome: localNome.value,
-      posicoes: [
-        {
-          x: localX.value,
-          y: localY.value
-        }
-      ]
+      posicoes: novasPosicoes
     }
-    
+
+    // Se for prédio, incluir rua_id
+    if (tipo === 'predio') {
+      updateData.rua_id = localRuaId.value
+    }
+
     const endpoint = tipo === 'rua' ? 'ruas' : 'predios'
-    
+
     await axios.put(`http://localhost:3000/api/${endpoint}/${entityId}`, updateData, {
-      headers: { 
+      headers: {
         Authorization: `Bearer ${token}`,
         'Content-Type': 'application/json'
       }
@@ -252,8 +339,6 @@ const salvarAlteracoesExistente = async () => {
     carregando.value = false
     const errorMsg = error?.response?.data?.message || error.message || 'Erro ao salvar alterações'
     erro.value = errorMsg
-    console.error('Erro ao salvar no backend:', error)
-    console.error('Response data:', error?.response?.data)
   }
 }
 
@@ -392,11 +477,12 @@ const updateCoordinatesRealTime = () => {
 
       <!-- Formulário de edição -->
       <v-form @submit.prevent="salvarAlteracoes">
+        <!-- 1. Nome -->
         <div class="mb-4">
           <v-text-field
             v-model="localNome"
-            :label="isCreateMode ? 
-              (createObjectType === 'predio' ? 'Nome do Prédio' : 'Nome da Rua') : 
+            :label="isCreateMode ?
+              (createObjectType === 'predio' ? 'Nome do Prédio' : 'Nome da Rua') :
               (selectedObject?.celula.tipo === 'predio' ? 'Nome do Prédio' : 'Nome da Rua')"
             variant="outlined"
             density="compact"
@@ -406,7 +492,7 @@ const updateCoordinatesRealTime = () => {
           />
         </div>
 
-        <!-- Campo de código (só aparece no modo de criação por enquanto) -->
+        <!-- 2. Código (só aparece no modo de criação) -->
         <div v-if="isCreateMode" class="mb-4">
           <v-text-field
             v-model="localCodigo"
@@ -417,6 +503,25 @@ const updateCoordinatesRealTime = () => {
             required
             :disabled="carregando"
             hint="Código único para identificar o objeto"
+            persistent-hint
+          />
+        </div>
+
+        <!-- 3. Rua (só para prédios no modo edição e criação) -->
+        <div v-if="(isCreateMode && createObjectType === 'predio') || (!isCreateMode && selectedObject?.celula.tipo === 'predio')" class="mb-4">
+          <v-select
+            v-model="localRuaId"
+            label="Rua"
+            :items="ruas"
+            item-title="nome"
+            item-value="id"
+            variant="outlined"
+            density="compact"
+            prepend-inner-icon="mdi-road"
+            :loading="carregandoRuas"
+            clearable
+            :disabled="carregando"
+            hint="Rua à qual o prédio pertence"
             persistent-hint
           />
         </div>
@@ -502,19 +607,32 @@ const updateCoordinatesRealTime = () => {
               </v-chip>
             </div>
             
+            <div v-if="!isCreateMode && selectedObject?.celula.tipo === 'predio'" class="d-flex justify-space-between mb-1">
+              <span class="text-body-2 text-medium-emphasis">Rua:</span>
+              <v-chip
+                v-if="localRuaId"
+                :color="'secondary'"
+                size="x-small"
+                variant="flat"
+              >
+                {{ ruas.find(r => r.id === localRuaId)?.nome || 'Carregando...' }}
+              </v-chip>
+              <span v-else class="text-body-2 text-medium-emphasis">Sem rua</span>
+            </div>
+
             <div v-if="!isCreateMode" class="d-flex justify-space-between mb-1">
               <span class="text-body-2 text-medium-emphasis">Posição Original:</span>
               <span class="text-body-2">({{ selectedObject?.originalPosition.x }}, {{ selectedObject?.originalPosition.y }})</span>
             </div>
-            
+
             <div v-if="!isCreateMode" class="d-flex justify-space-between">
               <span class="text-body-2 text-medium-emphasis">Posição Atual:</span>
               <span class="text-body-2 font-weight-medium" :class="coordError ? 'text-error' : (editorStore.hasCoordinateChanges() ? 'text-warning' : 'text-success')">
                 ({{ selectedObject?.celula.x }}, {{ selectedObject?.celula.y }})
-                <v-icon 
-                  v-if="editorStore.hasCoordinateChanges()" 
-                  size="16" 
-                  class="ml-1" 
+                <v-icon
+                  v-if="editorStore.hasCoordinateChanges()"
+                  size="16"
+                  class="ml-1"
                   color="warning"
                 >
                   mdi-pencil
@@ -522,6 +640,19 @@ const updateCoordinatesRealTime = () => {
               </span>
             </div>
             
+            <div v-if="isCreateMode && createObjectType === 'predio'" class="d-flex justify-space-between mb-1">
+              <span class="text-body-2 text-medium-emphasis">Rua:</span>
+              <v-chip
+                v-if="localRuaId"
+                :color="'secondary'"
+                size="x-small"
+                variant="flat"
+              >
+                {{ ruas.find(r => r.id === localRuaId)?.nome || 'Carregando...' }}
+              </v-chip>
+              <span v-else class="text-body-2 text-medium-emphasis">Sem rua</span>
+            </div>
+
             <div v-if="isCreateMode" class="d-flex justify-space-between">
               <span class="text-body-2 text-medium-emphasis">{{ createObjectPositions?.length === 1 ? 'Posição:' : 'Posições:' }}</span>
               <span class="text-body-2 font-weight-medium text-success">

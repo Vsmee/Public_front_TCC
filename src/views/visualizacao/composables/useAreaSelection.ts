@@ -91,6 +91,26 @@ export function useAreaSelection(celulas: Ref<Celula[]>) {
     deletionMode.value = false
   }
 
+  const handleCellSelection = (elementoId: string, x: number, y: number) => {
+    // Encontrar apenas a célula específica na posição clicada
+    const celulaEspecifica = celulas.value.find((c: Celula) =>
+      c.elementoId === elementoId && c.x === x && c.y === y
+    )
+
+    if (celulaEspecifica) {
+      objetosParaExcluir.value = [celulaEspecifica]
+      hasObjectsInSelectedArea.value = true
+    } else {
+      objetosParaExcluir.value = []
+      hasObjectsInSelectedArea.value = false
+    }
+  }
+
+  const clearCellSelection = () => {
+    objetosParaExcluir.value = []
+    hasObjectsInSelectedArea.value = false
+  }
+
   return {
     areaSelectionActive,
     selectedArea,
@@ -101,6 +121,8 @@ export function useAreaSelection(celulas: Ref<Celula[]>) {
     objetosParaExcluir,
     handleAreaSelection,
     clearAreaSelection,
-    getSelectedAreaPositions
+    getSelectedAreaPositions,
+    handleCellSelection,
+    clearCellSelection
   }
 }

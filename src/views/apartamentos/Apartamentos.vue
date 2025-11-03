@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 import DialogCriarApartamento from './components/DialogCriarApartamento.vue'
 import DialogEditarApartamento from './components/DialogEditarApartamento.vue'
 import DialogExcluirApartamento from './components/DialogExcluirApartamento.vue'
 import BaseToast from '@/components/BaseToast.vue'
 import { formatarData } from '@/utils/formatters'
+
+// Router
+const router = useRouter()
 
 // Estados
 const apartamentos = ref([])
@@ -25,7 +29,7 @@ const headers = [
   { title: 'Código', value: 'codigo' },
   { title: 'Numero do Andar', value: 'nome_andar' },
   { title: 'Criado em', value: 'criado_em' },
-  { title: 'Ações', value: 'acoes', sortable: false }
+  { title: 'Ações', value: 'acoes', sortable: false, align: 'center', width: '300px' }
 ]
 
 // Buscar apartamentos
@@ -86,6 +90,70 @@ const apartamentoExcluido = async () => {
   await buscarApartamentos()
   mensagemToast.value = 'Apartamento excluído com sucesso!'
 }
+
+// Visualizar
+const visualizarApartamento = async (apartamento: any) => {
+  try {
+    const token = JSON.parse(localStorage.getItem('user') || '{}').token
+
+    // Buscar dados completos do apartamento para obter andar_id
+    const responseApartamento = await axios.get(`http://localhost:3000/api/apartamentos/${apartamento.id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const apartamentoCompleto = responseApartamento.data
+    const andarId = apartamentoCompleto.andar_id
+
+    if (!andarId) {
+      mensagemToast.value = 'Erro: Andar não encontrado para este apartamento'
+      return
+    }
+
+    // Buscar andar para obter predio_id
+    const responseAndar = await axios.get(`http://localhost:3000/api/andares/${andarId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const andar = responseAndar.data
+    const predioId = andar.predio_id
+
+    if (!predioId) {
+      mensagemToast.value = 'Erro: Prédio não encontrado para este apartamento'
+      return
+    }
+
+    // Buscar prédio para obter rua_id
+    const responsePredio = await axios.get(`http://localhost:3000/api/predios/${predioId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const predio = responsePredio.data
+
+    // Buscar rua para obter deposito_id
+    const responseRua = await axios.get(`http://localhost:3000/api/ruas/${predio.rua_id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const rua = responseRua.data
+    const depositoId = rua.deposito_id
+
+    if (!depositoId) {
+      mensagemToast.value = 'Erro: Depósito não encontrado para este apartamento'
+      return
+    }
+
+    // Navegar para visualização do prédio
+    router.push({
+      name: 'VisualizacaoPredio',
+      params: {
+        depositoId: depositoId.toString(),
+        predioId: predioId.toString()
+      }
+    })
+  } catch (e) {
+    mensagemToast.value = 'Erro ao buscar detalhes do apartamento'
+  }
+}
 </script>
 
 <template>
@@ -134,6 +202,9 @@ const apartamentoExcluido = async () => {
 
       <!-- Ações -->
       <template #item.acoes="{ item }">
+        <v-btn variant="text" size="small" color="info" @click="visualizarApartamento(item)" title="Visualizar Apartamento">
+          <EyeIcon size="20" />
+        </v-btn>
         <v-btn variant="text" size="small" color="warning" @click="abrirDialogEditar(item)">
           <PencilIcon size="20" />
         </v-btn>

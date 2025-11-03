@@ -29,7 +29,6 @@ const excluirAndar = async () => {
     props.onClose()
 
   } catch (e) {
-    console.error('Erro ao excluir andar:', e)
     erro.value = 'Erro ao excluir andar.'
   } finally {
     carregando.value = false

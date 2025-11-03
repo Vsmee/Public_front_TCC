@@ -5,7 +5,7 @@ import axios from 'axios'
 // Props
 const props = defineProps<{
   open: boolean,
-  produto: { id: number, nome: string, codigo: string, quantidade: number, apartamento_id: number } | null,
+  produto: { id: number, nome: string, codigo: string, valor_unitario?: number } | null,
   onClose: () => void,
   onUpdated: () => void
 }>()
@@ -13,8 +13,7 @@ const props = defineProps<{
 // Campos do formulário
 const nome = ref('')
 const codigo = ref('')
-const quantidade = ref('')
-const apartamento_id = ref('')
+const valorUnitario = ref('')
 
 // Controle
 const carregando = ref(false)
@@ -25,8 +24,7 @@ watch(() => props.produto, (novo) => {
   if (novo) {
     nome.value = novo.nome
     codigo.value = novo.codigo
-    quantidade.value = novo.quantidade
-    apartamento_id.value = novo.apartamento_id
+    valorUnitario.value = novo.valor_unitario ? novo.valor_unitario.toString() : ''
   }
 })
 
@@ -35,12 +33,17 @@ const atualizarProduto = async () => {
   erro.value = ''
   carregando.value = true
   try {
-    await axios.put(`http://localhost:3000/api/produtos/${props.produto?.id}`, {
+    const payload: any = {
       nome: nome.value,
-      codigo: codigo.value,
-      quantidade: quantidade.value,
-      apartamento_id: apartamento_id.value
-    }, {
+      codigo: codigo.value
+    };
+
+    // Adicionar valor_unitario apenas se foi preenchido
+    if (valorUnitario.value) {
+      payload.valor_unitario = parseFloat(valorUnitario.value);
+    }
+
+    await axios.put(`http://localhost:3000/api/produtos/${props.produto?.id}`, payload, {
       headers: {
         Authorization: `Bearer ${JSON.parse(localStorage.getItem('user') || '{}').token}`
       }
@@ -48,7 +51,6 @@ const atualizarProduto = async () => {
     props.onUpdated()
     props.onClose()
   } catch (e: any) {
-    console.error('Erro ao atualizar produto:', e)
     erro.value = 'Erro ao atualizar produto.'
   } finally {
     carregando.value = false
@@ -63,10 +65,17 @@ const atualizarProduto = async () => {
 
       <v-card-text>
         <v-alert v-if="erro" type="error" class="mb-4">{{ erro }}</v-alert>
-        <v-text-field label="Nome" v-model="nome" required />
-        <v-text-field label="Código" v-model="codigo" required />
-        <v-text-field label="Quantidade" v-model="quantidade" required />
-        <v-text-field label="ID do Apartamento" v-model="apartamento_id" required />
+        <v-text-field label="Nome" v-model="nome" required class="mb-2" />
+        <v-text-field label="Código" v-model="codigo" required class="mb-2" />
+        <v-text-field
+          label="Valor Unitário (R$)"
+          v-model="valorUnitario"
+          type="number"
+          step="0.01"
+          min="0"
+          hint="Valor unitário do produto (opcional)"
+          persistent-hint
+        />
       </v-card-text>
 
       <v-card-actions>

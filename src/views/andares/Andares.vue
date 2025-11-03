@@ -1,11 +1,15 @@
 <script setup lang="ts">
 import { ref, onMounted } from 'vue'
+import { useRouter } from 'vue-router'
 import axios from 'axios'
 import DialogCriarAndar from './components/DialogCriarAndar.vue'
 import DialogEditarAndar from './components/DialogEditarAndar.vue'
 import DialogExcluirAndar from './components/DialogExcluirAndar.vue'
 import BaseToast from '@/components/BaseToast.vue'
 import { formatarData } from '@/utils/formatters'
+
+// Router
+const router = useRouter()
 
 // Estados principais
 const andares = ref([])
@@ -19,7 +23,7 @@ const headers = [
   { title: '#', value: 'id' },
   { title: 'Número do Andar', value: 'numero' },
   { title: 'Prédio', value: 'nome_predio'},
-  { title: 'Ações', value: 'acoes', sortable: false }
+  { title: 'Ações', value: 'acoes', sortable: false, align: 'center', width: '300px' }
 ]
 
 
@@ -91,6 +95,57 @@ const andarExcluido = async () => {
   await buscarAndares()
   mensagemToast.value = 'Andar excluído com sucesso!'
 }
+
+// Visualizar
+const visualizarAndar = async (andar: any) => {
+  try {
+    const token = JSON.parse(localStorage.getItem('user') || '{}').token
+
+    // Buscar dados completos do andar para obter predio_id
+    const responseAndar = await axios.get(`http://localhost:3000/api/andares/${andar.id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const andarCompleto = responseAndar.data
+    const predioId = andarCompleto.predio_id
+
+    if (!predioId) {
+      mensagemToast.value = 'Erro: Prédio não encontrado para este andar'
+      return
+    }
+
+    // Buscar prédio para obter rua_id
+    const responsePredio = await axios.get(`http://localhost:3000/api/predios/${predioId}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const predio = responsePredio.data
+
+    // Buscar rua para obter deposito_id
+    const responseRua = await axios.get(`http://localhost:3000/api/ruas/${predio.rua_id}`, {
+      headers: { Authorization: `Bearer ${token}` }
+    })
+
+    const rua = responseRua.data
+    const depositoId = rua.deposito_id
+
+    if (!depositoId) {
+      mensagemToast.value = 'Erro: Depósito não encontrado para este andar'
+      return
+    }
+
+    // Navegar para visualização do prédio
+    router.push({
+      name: 'VisualizacaoPredio',
+      params: {
+        depositoId: depositoId.toString(),
+        predioId: predioId.toString()
+      }
+    })
+  } catch (e) {
+    mensagemToast.value = 'Erro ao buscar detalhes do andar'
+  }
+}
 </script>
 
 <template>
@@ -136,6 +191,9 @@ const andarExcluido = async () => {
       </template>
 
       <template #item.acoes="{ item }">
+        <v-btn variant="text" size="small" color="info" @click="visualizarAndar(item)" title="Visualizar Andar">
+          <EyeIcon size="20" />
+        </v-btn>
         <v-btn variant="text" size="small" color="warning" @click="abrirDialogEditar(item)">
           <PencilIcon size="20" />
         </v-btn>

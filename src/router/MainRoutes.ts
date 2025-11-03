@@ -9,12 +9,12 @@ const MainRoutes = {
     {
       name: 'LandingPage',
       path: '/',
-      component: () => import('@/views/depositos/Depositos.vue')
+      component: () => import('@/views/dashboards/default/DefaultDashboard.vue')
     },
     {
       name: 'Default',
       path: '/dashboard/default',
-      component: () => import('@/views/default/DefaultDashboard.vue')
+      component: () => import('@/views/dashboards/default/DefaultDashboard.vue')
     },
 
     {
@@ -33,6 +33,25 @@ const MainRoutes = {
       path: '/depositos/:id',
       name: 'VisualizacaoDeposito',
       component: () => import('@/views/visualizacao/VisualizadorDeposito.vue')
+    },
+
+    // Rotas hierárquicas para navegação entre níveis
+    {
+      path: '/depositos/:depositoId/rua/:ruaId',
+      name: 'VisualizacaoRua',
+      component: () => import('@/views/visualizacao/VisualizadorRua.vue')
+    },
+
+    {
+      path: '/depositos/:depositoId/predio/:predioId',
+      name: 'VisualizacaoPredio',
+      component: () => import('@/views/visualizacao/VisualizadorPredio.vue')
+    },
+
+    {
+      path: '/depositos/:depositoId/apartamento/:apartamentoId',
+      name: 'VisualizacaoApartamento',
+      component: () => import('@/views/visualizacao/VisualizadorApartamento.vue')
     },
 
     {
@@ -63,8 +82,39 @@ const MainRoutes = {
        path: '/produtos',
        name: 'Produtos',
        component: () => import('@/views/produtos/Produtos.vue')
+     },
+
+     {
+       path: '/movimentacoes',
+       name: 'Movimentacoes',
+       component: () => import('@/views/movimentacoes/Movimentacoes.vue')
+     },
+
+     {
+       path: '/estoque',
+       name: 'Estoque',
+       component: () => import('@/views/estoque/Estoque.vue')
+     },
+
+     {
+       path: '/alertas',
+       name: 'Alertas',
+       component: () => import('@/views/alertas/Alertas.vue')
+     },
+
+     {
+       path: '/integracoes',
+       name: 'Integracoes',
+       component: () => import('@/views/integracoes/Integracoes.vue')
+     },
+
+     // Página de Teste - Protótipo Porta-Pallet
+     {
+       path: '/teste/porta-pallet',
+       name: 'TestePortaPallet',
+       component: () => import('@/views/teste/PortaPalletPrototipo.vue')
      }
-    
+
   ]
 };
 

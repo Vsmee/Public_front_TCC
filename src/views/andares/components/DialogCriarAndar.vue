@@ -1,5 +1,5 @@
 <script setup lang="ts">
-import { ref } from 'vue'
+import { ref, onMounted } from 'vue'
 import axios from 'axios'
 
 // Props
@@ -11,11 +11,31 @@ const props = defineProps<{
 
 // Formulário
 const numero = ref('')
-const predio_id = ref<number | null>(null) // Pode ser substituído por select futuramente
+const predio_id = ref<number | null>(null)
+
+// Lista para dropdown
+const predios = ref<{id: number, nome: string}[]>([])
 
 // Estados
 const carregando = ref(false)
+const carregandoPredios = ref(false)
 const erro = ref('')
+
+// Função para buscar prédios
+const buscarPredios = async () => {
+  carregandoPredios.value = true
+  try {
+    const response = await axios.get('http://localhost:3000/api/predios', {
+      headers: {
+        Authorization: `Bearer ${JSON.parse(localStorage.getItem('user') || '{}').token}`
+      }
+    })
+    predios.value = response.data
+  } catch (e: any) {
+  } finally {
+    carregandoPredios.value = false
+  }
+}
 
 // Criar andar
 const criarAndar = async () => {
@@ -39,12 +59,16 @@ const criarAndar = async () => {
       erro.value = 'Erro ao criar andar.'
     }
   } catch (e) {
-    console.error('Erro ao criar andar:', e)
     erro.value = 'Erro ao criar andar.'
   } finally {
     carregando.value = false
   }
 }
+
+// Carrega prédios quando o componente é montado
+onMounted(() => {
+  buscarPredios()
+})
 </script>
 
 <template>
@@ -60,7 +84,17 @@ const criarAndar = async () => {
         <v-alert type="error" v-if="erro" class="mb-4">{{ erro }}</v-alert>
 
         <v-text-field label="Número do Andar" v-model="numero" required />
-        <v-text-field label="Prédio ID" v-model="predio_id" type="number" required />
+        <v-select
+          label="Prédio"
+          v-model="predio_id"
+          :items="predios"
+          item-title="nome"
+          item-value="id"
+          :loading="carregandoPredios"
+          required
+          hint="Selecione o prédio onde o andar será criado"
+          persistent-hint
+        />
       </v-card-text>
 
       <v-card-actions>

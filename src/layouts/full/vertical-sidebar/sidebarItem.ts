@@ -9,7 +9,10 @@ import {
   ChartBarIcon,
   ApiIcon,
   LogoutIcon,
-  KeyIcon
+  KeyIcon,
+  ArrowsExchangeIcon,
+  BoxIcon,
+  AlertCircleIcon
 } from 'vue-tabler-icons';
 
 export interface menu {
@@ -66,11 +69,21 @@ const sidebarItem: menu[] = [
     icon: PackageIcon,
     to: '/produtos'
   },
-  // {
-  //   title: 'Relatórios',
-  //   icon: ChartBarIcon,
-  //   to: '/relatorios'
-  // },
+  {
+    title: 'Movimentações',
+    icon: ArrowsExchangeIcon,
+    to: '/movimentacoes'
+  },
+  {
+    title: 'Estoque',
+    icon: BoxIcon,
+    to: '/estoque'
+  },
+  {
+    title: 'Alertas',
+    icon: AlertCircleIcon,
+    to: '/alertas'
+  },
   { divider: true },
   { header: 'Integrações' },
   {
@@ -84,7 +97,7 @@ const sidebarItem: menu[] = [
     title: 'Listar Usuários',
     icon: KeyIcon,
     to: '/usuarios'
-  },  
+  },
 ];
 
 export default sidebarItem;

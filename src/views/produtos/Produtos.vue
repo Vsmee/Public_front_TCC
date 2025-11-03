@@ -21,8 +21,7 @@ const headers = [
   { title: '#', value: 'id' },
   { title: 'Nome', value: 'nome' },
   { title: 'Código', value: 'codigo' },
-  { title: 'Quantidade', value: 'quantidade' },
-  { title: 'Apartamento', value: 'nome_apartamento' },
+  { title: 'Valor Unitário', value: 'valor_unitario' },
   { title: 'Criado em', value: 'criado_em' },
   { title: 'Ações', value: 'acoes', sortable: false }
 ]
@@ -116,6 +115,10 @@ const produtoExcluido = async () => {
             <PlusIcon size="20" /> Novo Produto
           </v-btn>
         </v-toolbar>
+      </template>
+
+      <template #item.valor_unitario="{ item }">
+        {{ item.valor_unitario ? `R$ ${Number(item.valor_unitario).toFixed(2)}` : '-' }}
       </template>
 
       <template #item.criado_em="{ item }">
